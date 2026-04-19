@@ -62,6 +62,9 @@ if "temperature" not in st.session_state: st.session_state.temperature = 25.0
 if "humidity" not in st.session_state: st.session_state.humidity = 50.0
 if "weather_details" not in st.session_state: st.session_state.weather_details = None
 
+# --- YOUR DEPLOYED APP URL ---
+APP_URL = "https://crop-recommendation-system2-ebmynga3yum9tusjf5hm2v.streamlit.app"
+
 # --- 3. LOGIN & REGISTER UI ---
 if not st.session_state.logged_in:
     st.title("🔐 Crop System Login")
@@ -87,9 +90,19 @@ if not st.session_state.logged_in:
             is_valid, err = validate_password(reg_password)
             if not is_valid: st.warning(err)
             else:
-                res = supabase_request("signup", {"email": reg_email, "password": reg_password})
-                if res and res.status_code in [200, 201]: st.success("✅ Account created!")
-                else: st.error("Registration failed.")
+                # ✅ FIXED: Added emailRedirectTo so confirmation email
+                # points to deployed app instead of localhost:3000
+                res = supabase_request("signup", {
+                    "email": reg_email,
+                    "password": reg_password,
+                    "options": {
+                        "emailRedirectTo": APP_URL
+                    }
+                })
+                if res and res.status_code in [200, 201]:
+                    st.success("✅ Account created! Please check your email to confirm your account.")
+                else:
+                    st.error("Registration failed.")
     st.stop() 
 
 # --- 4. MAIN APP INTERFACE ---
@@ -241,4 +254,5 @@ if st.button(t("predict")):
         "predicted_crop": str(model.classes_[top3_idx[0]])
     }
 
+    insert_crop_history(data)
     insert_crop_history(data)
